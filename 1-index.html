@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ExamSprint - a study plan that respects your stress</title>
+<style>
+  :root {
+    --bg: #f6f7fb; --card: #ffffff; --ink: #17203a; --muted: #5d6785;
+    --line: #e3e7f0; --brand: #4a5cf5; --brand-soft: #eceefe; --ok: #0e9f6e;
+    --warn: #b45309; --warn-soft: #fef3c7; --radius: 14px;
+    --shadow: 0 1px 2px rgba(23,32,58,.06), 0 8px 24px rgba(23,32,58,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  header.top { padding: 28px 20px 8px; max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -.02em; }
+  h1 .dot { color: var(--brand); }
+  .tag { color: var(--muted); margin: 0 0 2px; max-width: 60ch; }
+  main { max-width: 1080px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 18px; grid-template-columns: minmax(300px, 380px) 1fr; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+  input[type="text"], input[type="date"], input[type="number"], select {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
+    font: inherit; color: var(--ink); background: #fff;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #b9c1fb; outline-offset: 1px; }
+  .row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 9px 14px;
+  }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover { background: #3d4ee0; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 8px; font-weight: 500; }
+  button.ghost:hover { color: #b91c1c; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .exam { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .exam:first-child { border-top: 0; }
+  .exam .name { font-weight: 600; }
+  .exam .meta { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .grow { flex: 1; min-width: 0; }
+  .stress { display: flex; gap: 6px; }
+  .stress button { flex: 1; padding: 8px 0; font-size: 13px; }
+  .stress button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .days { display: grid; gap: 12px; }
+  .day { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; }
+  .day.today { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .day header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .day h3 { font-size: 15px; margin: 0; }
+  .day .sum { color: var(--muted); font-size: 13px; }
+  .items { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .items li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .bar { height: 8px; border-radius: 999px; background: var(--brand-soft); position: relative; flex: 1; overflow: hidden; }
+  .bar > i { position: absolute; inset: 0 auto 0 0; background: var(--brand); border-radius: 999px; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 10px; }
+  .timer { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 34px; font-weight: 700; letter-spacing: -.02em; min-width: 4.2ch; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .now { background: var(--brand-soft); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
+  .err { color: #b91c1c; font-size: 13px; margin-top: 8px; }
+  footer { max-width: 1080px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 13px; }
+  details summary { cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Exam<span class="dot">Sprint</span></h1>
+  <p class="tag">A study plan that fits the days you actually have, and eases off on the days you are stressed.</p>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Your exams</h2>
+      <div id="examList"></div>
+      <form id="addForm" autocomplete="off">
+        <label for="name">Subject</label>
+        <input id="name" type="text" placeholder="e.g. Organic Chemistry" required maxlength="40" />
+        <div class="row">
+          <div>
+            <label for="date">Exam date</label>
+            <input id="date" type="date" required />
+          </div>
+          <div>
+            <label for="diff">Difficulty</label>
+            <select id="diff">
+              <option value="1">1 - light</option>
+              <option value="2">2</option>
+              <option value="3" selected>3 - medium</option>
+              <option value="4">4</option>
+              <option value="5">5 - hard</option>
+            </select>
+          </div>
+        </div>
+        <label for="conf">How confident are you now?</label>
+        <select id="conf">
+          <option value="1">1 - not at all</option>
+          <option value="2">2</option>
+          <option value="3" selected>3 - okay</option>
+          <option value="4">4</option>
+          <option value="5">5 - solid</option>
+        </select>
+        <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap">
+          <button class="primary" type="submit">Add exam</button>
+          <button type="button" id="sampleBtn">Load sample exams</button>
+        </div>
+        <p class="err" id="err" hidden></p>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>Your day</h2>
+      <label>Study hours you can give today</label>
+      <input id="hours" type="number" min="0.5" max="12" step="0.5" value="3" />
+      <label>How are you feeling today?</label>
+      <div class="stress" id="stress" role="group" aria-label="Stress check-in">
+        <button type="button" data-v="1" aria-pressed="false" title="Calm">Calm</button>
+        <button type="button" data-v="2" aria-pressed="true" title="Fine">Fine</button>
+        <button type="button" data-v="3" aria-pressed="false" title="Tense">Tense</button>
+        <button type="button" data-v="4" aria-pressed="false" title="Stressed">Stressed</button>
+        <button type="button" data-v="5" aria-pressed="false" title="Overwhelmed">Maxed</button>
+      </div>
+      <p class="hint" id="stressHint" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>Focus timer</h2>
+      <div class="timer">
+        <span class="clock" id="clock">25:00</span>
+        <button class="primary" id="startBtn">Start 25 min</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+      <p class="hint" id="timerHint" style="margin:10px 0 0">Pick a block below, then start. A 5 minute break follows each block.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Your plan</h2>
+    <div class="now" id="nowBox" hidden></div>
+    <div class="days" id="days"></div>
+  </section>
+</main>
+
+<footer>
+  <details>
+    <summary>How the plan is built</summary>
+    <p>Each day gets a number of 25 minute focus blocks based on the hours you can give and how you feel. Blocks go to the subject that needs them most: harder and less familiar subjects, and exams that are sooner. Every sixth day is lighter on purpose. Everything stays in your browser; nothing is uploaded.</p>
+  </details>
+</footer>
+
+<script src="planner.js"></script>
+<script>
+(function () {
+  var P = window.Planner;
+  var KEY = "examsprint.v1";
+  var state = { exams: [], hours: 3, stress: {} };
+
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Array.isArray(s.exams)) state = { exams: s.exams, hours: s.hours || 3, stress: s.stress || {} };
+      }
+    } catch (e) { /* storage may be unavailable; start fresh */ }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+  function fmtDate(iso) {
+    var p = iso.split("-").map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+
+  var examList = document.getElementById("examList");
+  var daysEl = document.getElementById("days");
+  var errEl = document.getElementById("err");
+  var hoursEl = document.getElementById("hours");
+  var stressEl = document.getElementById("stress");
+  var stressHint = document.getElementById("stressHint");
+
+  function renderExams() {
+    if (!state.exams.length) {
+      examList.innerHTML = '<p class="empty">No exams yet. Add one, or load the sample set to see a plan.</p>';
+      return;
+    }
+    var t = today();
+    examList.innerHTML = state.exams
+      .slice()
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; })
+      .map(function (e) {
+        var left = P.dayDiff(t, e.date);
+        var when = left < 0 ? "past" : left === 0 ? "today" : left === 1 ? "tomorrow" : "in " + left + " days";
+        return '<div class="exam">' +
+          '<div class="grow"><div class="name">' + esc(e.name) + '</div>' +
+          '<div class="meta">' + fmtDate(e.date) + ' &middot; ' + when + ' &middot; difficulty ' + e.difficulty + ' &middot; confidence ' + e.confidence + '</div></div>' +
+          '<button class="ghost" data-del="' + esc(e.name) + '" aria-label="Remove ' + esc(e.name) + '">Remove</button>' +
+          '</div>';
+      }).join("");
+  }
+
+  function renderStress() {
+    var t = today(), v = state.stress[t] || 2;
+    Array.prototype.forEach.call(stressEl.children, function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.v) === v));
+    });
+    var lf = P.loadFactor(v);
+    stressHint.textContent = lf < 1
+      ? "Load cut to " + Math.round(lf * 100) + "% today. Rest is part of the plan, not a break from it."
+      : "Full load today.";
+  }
+
+  var currentBlocks = [];
+
+  function renderPlan() {
+    var t = today();
+    var plan = P.buildPlan(state.exams, t, Number(state.hours) || 3, state.stress);
+    currentBlocks = plan.length ? plan[0].items : [];
+    var nowBox = document.getElementById("nowBox");
+    if (!state.exams.length) {
+      daysEl.innerHTML = '<p class="empty">Your plan appears here once you add an exam.</p>';
+      nowBox.hidden = true;
+      return;
+    }
+    if (!plan.length) {
+      daysEl.innerHTML = '<p class="empty">All your exams are today or already past, so there is nothing new to schedule. Well done for getting here.</p>';
+      nowBox.hidden = true;
+      return;
+    }
+    var maxBlocks = plan.reduce(function (m, d) { return Math.max(m, d.blocks); }, 1);
+    daysEl.innerHTML = plan.map(function (d, i) {
+      var bits = [];
+      if (i === 0) bits.push('<span class="pill">Today</span>');
+      if (d.light) bits.push('<span class="pill warn">Lighter day</span>');
+      if (d.examTomorrow.length) bits.push('<span class="pill">Exam tomorrow: ' + esc(d.examTomorrow.join(", ")) + '</span>');
+      if (d.examToday.length) bits.push('<span class="pill">Exam today: ' + esc(d.examToday.join(", ")) + '</span>');
+      var items = d.items.map(function (it) {
+        return '<li><span style="min-width:9ch; font-weight:600">' + esc(it.subject) + '</span>' +
+          '<span class="bar"><i style="width:' + Math.round((it.blocks / maxBlocks) * 100) + '%"></i></span>' +
+          '<span class="hint">' + it.blocks + (it.blocks === 1 ? " block" : " blocks") + '</span></li>';
+      }).join("");
+      return '<article class="day' + (i === 0 ? " today" : "") + '">' +
+        '<header><h3>' + fmtDate(d.date) + '</h3><span class="sum">' + d.blocks + ' blocks &middot; ' +
+        P.dayMinutes(d.blocks) + ' min with breaks</span>' + bits.join(" ") + '</header>' +
+        (items ? '<ul class="items">' + items + '</ul>' : '<p class="hint" style="margin:8px 0 0">No study blocks today.</p>') +
+        '</article>';
+    }).join("");
+
+    if (currentBlocks.length) {
+      nowBox.hidden = false;
+      nowBox.innerHTML = '<strong>Start here:</strong> ' + esc(currentBlocks[0].subject) + ' for ' +
+        currentBlocks[0].blocks + (currentBlocks[0].blocks === 1 ? " block" : " blocks") + ' today.';
+    } else {
+      nowBox.hidden = true;
+    }
+  }
+
+  function renderAll() {
+    hoursEl.value = state.hours;
+    renderExams();
+    renderStress();
+    renderPlan();
+  }
+
+  document.getElementById("addForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var name = document.getElementById("name").value.trim();
+    var date = document.getElementById("date").value;
+    if (!name || !date) return;
+    if (P.dayDiff(today(), date) < 0) {
+      errEl.hidden = false;
+      errEl.textContent = "That date is in the past. Pick the day of the exam.";
+      return;
+    }
+    if (state.exams.some(function (e) { return e.name.toLowerCase() === name.toLowerCase() && e.date === date; })) {
+      errEl.hidden = false;
+      errEl.textContent = "You already added that exam.";
+      return;
+    }
+    errEl.hidden = true;
+    state.exams.push({ name: name, date: date, difficulty: Number(document.getElementById("diff").value), confidence: Number(document.getElementById("conf").value) });
+    this.reset();
+    document.getElementById("diff").value = "3";
+    document.getElementById("conf").value = "3";
+    save();
+    renderAll();
+  });
+
+  examList.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-del]");
+    if (!b) return;
+    state.exams = state.exams.filter(function (e) { return e.name !== b.dataset.del; });
+    save();
+    renderAll();
+  });
+
+  document.getElementById("sampleBtn").addEventListener("click", function () {
+    var t = today();
+    state.exams = [
+      { name: "Organic Chemistry", date: P.addDays(t, 5), difficulty: 5, confidence: 2 },
+      { name: "Statistics", date: P.addDays(t, 9), difficulty: 4, confidence: 3 },
+      { name: "World History", date: P.addDays(t, 12), difficulty: 2, confidence: 4 }
+    ];
+    save();
+    renderAll();
+  });
+
+  hoursEl.addEventListener("change", function () {
+    var v = Number(hoursEl.value);
+    if (!v || v < 0.5) v = 0.5;
+    if (v > 12) v = 12;
+    state.hours = v;
+    save();
+    renderAll();
+  });
+
+  stressEl.addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-v]");
+    if (!b) return;
+    state.stress[today()] = Number(b.dataset.v);
+    save();
+    renderStress();
+    renderPlan();
+  });
+
+  // Focus timer
+  var clock = document.getElementById("clock");
+  var startBtn = document.getElementById("startBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var timerHint = document.getElementById("timerHint");
+  var left = P.FOCUS * 60, running = null;
+
+  function paint() {
+    var m = Math.floor(left / 60), s = left % 60;
+    clock.textContent = m + ":" + String(s).padStart(2, "0");
+    document.title = (running ? "(" + clock.textContent + ") " : "") + "ExamSprint";
+  }
+  function stop() {
+    if (running) { clearInterval(running); running = null; }
+    startBtn.textContent = "Start 25 min";
+  }
+  startBtn.addEventListener("click", function () {
+    if (running) {
+      stop();
+      timerHint.textContent = "Paused. Start again when you are ready.";
+      return;
+    }
+    if (left <= 0) left = P.FOCUS * 60;
+    startBtn.textContent = "Pause";
+    timerHint.textContent = "Focus. Put the phone face down.";
+    running = setInterval(function () {
+      left--;
+      paint();
+      if (left <= 0) {
+        stop();
+        var isLong = false;
+        left = P.SHORT * 60;
+        paint();
+        timerHint.textContent = "Block done. Take " + P.SHORT + " minutes away from the screen, then come back.";
+        try { new AudioContext(); } catch (e) { /* no audio support: the text still tells you */ }
+      }
+    }, 1000);
+  });
+  resetBtn.addEventListener("click", function () {
+    stop();
+    left = P.FOCUS * 60;
+    paint();
+    timerHint.textContent = "Reset to 25 minutes.";
+  });
+
+  load();
+  renderAll();
+  paint();
+})();
+</script>
+</body>
+</html>
